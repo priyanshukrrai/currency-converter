@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Currency Converter — Live FX</title>
+  <meta name="description" content="Premium real-time currency converter with live exchange rates." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --glass: rgba(255,255,255,0.16);
+      --glass-border: rgba(255,255,255,0.30);
+      --text:#ffffff; --muted:#d7d8ef;
+      --accent1:#9d7bff; --accent2:#56c6ff; --accent3:#3ff0cf;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html,body { height:100%; }
+    body {
+      font-family:'Inter',system-ui,sans-serif;
+      color:var(--text);
+      display:flex; align-items:center; justify-content:center;
+      padding:24px; overflow:hidden; position:relative;
+      background:linear-gradient(90deg,#000,#0a001a);
+    }
+    /* ambient ribbon canvas background */
+    #bg { position:fixed; inset:0; width:100%; height:100%; z-index:0; display:block; }
+
+    .card {
+      position:relative; z-index:1;
+      width:100%; max-width:440px;
+      background:var(--glass);
+      backdrop-filter:blur(30px) saturate(180%);
+      -webkit-backdrop-filter:blur(30px) saturate(180%);
+      border:1px solid var(--glass-border);
+      border-radius:28px;
+      padding:34px 30px 30px;
+      box-shadow:0 30px 90px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35);
+    }
+    .brand { display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:8px; }
+    .logo {
+      width:42px; height:42px; border-radius:12px; flex:0 0 auto;
+      display:grid; place-items:center; font-size:22px;
+      background:linear-gradient(135deg,var(--accent1),var(--accent2));
+      box-shadow:0 8px 24px rgba(127,90,240,.5);
+    }
+    h1 { font-family:'Space Grotesk',sans-serif; font-size:23px; letter-spacing:.3px;
+      background:linear-gradient(135deg,#ffffff,#e3d4ff); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+    .sub { color:var(--muted); font-size:13px; text-align:center; margin:0 0 26px; letter-spacing:.3px; }
+
+    label { display:block; font-size:12px; font-weight:600; color:var(--muted); margin:0 0 7px 2px; text-transform:uppercase; letter-spacing:.6px; }
+    .field {
+      display:flex; align-items:center; gap:10px;
+      background:rgba(255,255,255,.12);
+      border:1px solid var(--glass-border);
+      border-radius:14px; padding:4px 6px 4px 14px;
+      transition:border-color .2s, box-shadow .2s;
+    }
+    .field:focus-within { border-color:var(--accent2); box-shadow:0 0 0 3px rgba(44,177,255,.18); }
+    input[type=number] {
+      flex:1; background:transparent; border:none; outline:none;
+      color:var(--text); font-size:20px; font-weight:600; padding:12px 0;
+      font-family:'Space Grotesk',sans-serif;
+    }
+    input[type=number]::-webkit-outer-spin-button,
+    input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+    select {
+      appearance:none; -webkit-appearance:none;
+      background:rgba(255,255,255,.14); color:var(--text);
+      border:1px solid var(--glass-border); border-radius:11px;
+      width:100%; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      padding:11px 30px 11px 12px; font-size:13px; font-weight:600;
+      cursor:pointer; outline:none;
+      background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23a9a7c4'><path d='M6 8L1 3h10z'/></svg>");
+      background-repeat:no-repeat; background-position:right 12px center;
+    }
+    select option { background:#24243e; color:#fff; }
+
+    .pair { display:flex; align-items:flex-end; gap:12px; margin-top:18px; }
+    .pair > div { flex:1; min-width:0; }
+    .swap {
+      flex:0 0 auto; width:46px; height:46px; border:none; cursor:pointer;
+      border-radius:13px; color:#fff; font-size:18px; margin-bottom:1px;
+      background:linear-gradient(135deg,var(--accent1),var(--accent2));
+      box-shadow:0 8px 20px rgba(127,90,240,.4);
+      transition:transform .25s ease;
+    }
+    .swap:hover { transform:rotate(180deg); }
+
+    .amount-wrap { margin-top:4px; }
+
+    .convert {
+      width:100%; margin-top:24px; padding:16px; border:none; cursor:pointer;
+      border-radius:15px; font-size:16px; font-weight:700; letter-spacing:.3px;
+      color:#fff; font-family:'Space Grotesk',sans-serif;
+      background:linear-gradient(135deg,var(--accent1),var(--accent2));
+      background-size:200% auto; transition:background-position .4s, transform .1s;
+      box-shadow:0 14px 34px rgba(127,90,240,.45);
+    }
+    .convert:hover { background-position:right center; }
+    .convert:active { transform:translateY(1px); }
+
+    .result {
+      margin-top:22px; padding:22px 18px; text-align:center;
+      border-radius:18px; min-height:96px;
+      display:flex; flex-direction:column; justify-content:center; gap:8px;
+      background:linear-gradient(135deg, rgba(63,240,207,.18), rgba(86,198,255,.18));
+      border:1px solid var(--glass-border);
+    }
+    .result .big {
+      font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:700;
+      background:linear-gradient(135deg,#fff,#bdefff);
+      -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    }
+    .result .rate { font-size:12px; color:var(--muted); }
+    .result .ts { font-size:11px; color:var(--muted); opacity:.8; }
+    .result .error { color:#ff8a8a; font-size:14px; font-weight:600; }
+    .placeholder { color:var(--muted); font-size:13px; }
+    .spinner {
+      width:22px; height:22px; margin:0 auto; border-radius:50%;
+      border:3px solid rgba(255,255,255,.2); border-top-color:#fff;
+      animation:spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .footer { text-align:center; margin-top:18px; font-size:11px; color:var(--muted); }
+    .footer a { color:var(--accent3); text-decoration:none; }
+  </style>
+</head>
+<body>
+  <canvas id="bg"></canvas>
+
+  <main class="card">
+    <div class="brand">
+      <div class="logo">💱</div>
+      <h1>Currency Converter</h1>
+    </div>
+    <div class="sub">Real-time foreign exchange — live market rates</div>
+
+    <div class="amount-wrap">
+      <label for="amount">Amount</label>
+      <div class="field">
+        <input id="amount" type="number" value="1" min="0" step="any" />
+      </div>
+    </div>
+
+    <div class="pair">
+      <div>
+        <label for="from">From</label>
+        <select id="from"></select>
+      </div>
+      <button class="swap" id="swap" title="Swap currencies">⇅</button>
+      <div>
+        <label for="to">To</label>
+        <select id="to"></select>
+      </div>
+    </div>
+
+    <button class="convert" id="convert">Convert</button>
+
+    <div class="result" id="result">
+      <div class="placeholder">Enter an amount and tap Convert</div>
+    </div>
+
+    <div class="footer">Made by Priyanshu Kumar Rai</div>
+  </main>
+
+  <script>
+    /* ---- Ambient ribbon background (self-contained canvas) ---- */
+    (function ribbons(){
+      const canvas = document.getElementById('bg');
+      const ctx = canvas.getContext('2d');
+      let W, H;
+      function resize(){ W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+      resize(); window.addEventListener('resize', resize);
+
+      // Parameters mirrored from <bb-ambient-ribbon>
+      const COUNT = 40;
+      const HUE_START = 240, HUE_END = 320;
+      const SAT_START = 50, SAT_END = 70;
+      const LIGHT_START = 40, LIGHT_END = 50;
+      const SPEED_MIN = 0.004, SPEED_MAX = 0.008;
+      const AMPLITUDE = 0.5;
+      const LINE_WIDTH = 1.1;
+      const LINE_OPACITY = 0.10;
+      const TRAIL_OPACITY = 0.10;
+      const ROTATION = 45 * Math.PI / 180;
+
+      const lerp = (a,b,t)=>a+(b-a)*t;
+      const ribbons = Array.from({length:COUNT}, (_,i)=>{
+        const t = i/(COUNT-1||1);
+        return {
+          phase: Math.random()*Math.PI*2,
+          speed: lerp(SPEED_MIN, SPEED_MAX, Math.random()),
+          freq: 1.2 + Math.random()*1.6,
+          hue: lerp(HUE_START, HUE_END, t),
+          sat: lerp(SAT_START, SAT_END, Math.random()),
+          light: lerp(LIGHT_START, LIGHT_END, Math.random()),
+          offset: t
+        };
+      });
+
+      function paintBg(alpha){
+        const g = ctx.createLinearGradient(0,0,W,0); // bg-angle 90deg
+        g.addColorStop(0,'#000'); g.addColorStop(1,'#0a001a');
+        ctx.globalAlpha = alpha; ctx.fillStyle = g; ctx.fillRect(0,0,W,H); ctx.globalAlpha = 1;
+      }
+
+      let time = 0;
+      function frame(){
+        paintBg(TRAIL_OPACITY); // translucent repaint => motion trails
+
+        const span = Math.hypot(W,H) * 1.2;
+        ctx.save();
+        ctx.translate(W/2, H/2);
+        ctx.rotate(ROTATION);
+        ctx.lineWidth = LINE_WIDTH;
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (const r of ribbons){
+          const baseY = -span/2 + r.offset*span;
+          const amp = span * 0.18 * AMPLITUDE;
+          ctx.beginPath();
+          for (let x=-span/2; x<=span/2; x+=8){
+            const nx = x/span;
+            const y = baseY
+              + Math.sin(nx*Math.PI*2*r.freq + r.phase + time*r.speed*20) * amp
+              + Math.sin(nx*Math.PI*4 + time*r.speed*10) * amp*0.25;
+            if (x===-span/2) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+          }
+          ctx.strokeStyle = 'hsla('+r.hue.toFixed(0)+','+r.sat.toFixed(0)+'%,'+r.light.toFixed(0)+'%,'+LINE_OPACITY+')';
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        ctx.globalCompositeOperation = 'source-over';
+        time += 1;
+        requestAnimationFrame(frame);
+      }
+
+      paintBg(1); // solid initial fill
+      frame();
+    })();
+
+    const API = 'https://open.er-api.com/v6/latest/';
+    const fromSel = document.getElementById('from');
+    const toSel   = document.getElementById('to');
+    const result  = document.getElementById('result');
+
+    // code -> { name, flag }
+    const CURRENCIES = {
+      USD:{n:'US Dollar',f:'🇺🇸'}, EUR:{n:'Euro',f:'🇪🇺'}, GBP:{n:'British Pound',f:'🇬🇧'},
+      INR:{n:'Indian Rupee',f:'🇮🇳'}, JPY:{n:'Japanese Yen',f:'🇯🇵'}, AUD:{n:'Australian Dollar',f:'🇦🇺'},
+      CAD:{n:'Canadian Dollar',f:'🇨🇦'}, CHF:{n:'Swiss Franc',f:'🇨🇭'}, CNY:{n:'Chinese Yuan',f:'🇨🇳'},
+      SGD:{n:'Singapore Dollar',f:'🇸🇬'}, AED:{n:'UAE Dirham',f:'🇦🇪'}, HKD:{n:'Hong Kong Dollar',f:'🇭🇰'},
+      NZD:{n:'NZ Dollar',f:'🇳🇿'}, SEK:{n:'Swedish Krona',f:'🇸🇪'}, NOK:{n:'Norwegian Krone',f:'🇳🇴'},
+      ZAR:{n:'South African Rand',f:'🇿🇦'}, BRL:{n:'Brazilian Real',f:'🇧🇷'}, RUB:{n:'Russian Ruble',f:'🇷🇺'},
+      KRW:{n:'South Korean Won',f:'🇰🇷'}, MXN:{n:'Mexican Peso',f:'🇲🇽'}, THB:{n:'Thai Baht',f:'🇹🇭'},
+      MYR:{n:'Malaysian Ringgit',f:'🇲🇾'}, IDR:{n:'Indonesian Rupiah',f:'🇮🇩'}, PHP:{n:'Philippine Peso',f:'🇵🇭'},
+      SAR:{n:'Saudi Riyal',f:'🇸🇦'}, TRY:{n:'Turkish Lira',f:'🇹🇷'}, PLN:{n:'Polish Zloty',f:'🇵🇱'},
+      DKK:{n:'Danish Krone',f:'🇩🇰'}
+    };
+
+    function fill() {
+      for (const [code,info] of Object.entries(CURRENCIES)) {
+        const label = code + ' — ' + info.n;
+        fromSel.add(new Option(label, code));
+        toSel.add(new Option(label, code));
+      }
+      fromSel.value = 'USD';
+      toSel.value = 'INR';
+    }
+
+    function fmt(n) {
+      return new Intl.NumberFormat(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+    }
+
+    async function convert() {
+      const amount = parseFloat(document.getElementById('amount').value);
+      const from = fromSel.value, to = toSel.value;
+      if (isNaN(amount) || amount < 0) {
+        result.innerHTML = '<div class="error">Please enter a valid amount.</div>';
+        return;
+      }
+      result.innerHTML = '<div class="spinner"></div><div class="placeholder">Fetching live rates…</div>';
+      try {
+        const res = await fetch(API + from);
+        const data = await res.json();
+        if (data.result !== 'success') throw new Error('API error');
+        const rate = data.rates[to];
+        const converted = amount * rate;
+        result.innerHTML =
+          '<div class="big">' + fmt(converted) + ' ' + to + '</div>' +
+          '<div class="rate">' + fmt(amount) + ' ' + from + ' · 1 ' + from + ' = ' + rate.toFixed(4) + ' ' + to + '</div>' +
+          '<div class="ts">Updated ' + data.time_last_update_utc + '</div>';
+      } catch (e) {
+        result.innerHTML = '<div class="error">Could not fetch rates. Check your connection.</div>';
+      }
+    }
+
+    document.getElementById('convert').addEventListener('click', convert);
+    document.getElementById('amount').addEventListener('keydown', e => { if (e.key==='Enter') convert(); });
+    document.getElementById('swap').addEventListener('click', () => {
+      const t = fromSel.value; fromSel.value = toSel.value; toSel.value = t; convert();
+    });
+
+    fill();
+    convert(); // show a live result on load
+  </script>
+</body>
+</html>
